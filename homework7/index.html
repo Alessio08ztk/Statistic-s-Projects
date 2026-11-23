@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modes of convergence, and Bayes' theorem</title>
+<link rel="stylesheet" href="theory.css?v=1">
+</head>
+<body>
+<main>
+<h1>Modes of Convergence, and Bayesian Updating</h1>
+<p class="sub">One page, two parts, with small experiments you can run.</p>
+<div class="links"><a id="l1" href="#p1">Part 1 – Modes of convergence</a><a id="l2" href="#p2">Part 2 – Conditional probability and Bayes</a></div>
+
+<!-- ====================== PART 1 ====================== -->
+<section id="p1">
+<h2>Modes of convergence in probability theory</h2>
+<p>A random variable is a function of the outcome ω, so "X<sub>n</sub> → X" can mean several different things. Four are used all the time:</p>
+<div class="wide"><table>
+<tr><th>mode</th><th>definition</th><th>in plain words</th><th>where it shows up</th></tr>
+<tr><td>in probability</td><td>for every ε &gt; 0: P(|X<sub>n</sub> − X| &gt; ε) → 0</td><td>for large n, X<sub>n</sub> is probably close to X</td><td>weak law of large numbers, consistency of estimators</td></tr>
+<tr><td>almost surely (a.s.)</td><td>P(X<sub>n</sub> → X) = 1, i.e. P(sup<sub>k≥n</sub> |X<sub>k</sub> − X| &gt; ε) → 0</td><td>for almost every ω, the whole sequence eventually stays close</td><td>strong law of large numbers</td></tr>
+<tr><td>mean square (L²)</td><td>E|X<sub>n</sub> − X|² → 0</td><td>the expected squared error vanishes</td><td>MSE of an estimator, easy proof of the LLN</td></tr>
+<tr><td>in distribution</td><td>F<sub>n</sub>(x) → F(x) at every continuity point of F</td><td>the <em>law</em> of X<sub>n</sub> approaches the law of X; no statement about ω</td><td>central limit theorem, asymptotic confidence intervals</td></tr>
+</table></div>
+
+<h3>How they relate</h3>
+<div class="eq">a.s. ⇒ in probability ⇒ in distribution &nbsp;&nbsp;&nbsp; L² ⇒ L¹ ⇒ in probability</div>
+<p>L² implies in probability by Chebyshev/Markov: P(|X<sub>n</sub> − X| &gt; ε) ≤ E|X<sub>n</sub> − X|²/ε². None of the arrows can be reversed in general (examples below). Some partial converses exist: convergence in distribution <em>to a constant</em> is the same as convergence in probability to it; convergence in probability gives a.s. convergence along a subsequence; in probability plus uniform integrability gives L¹.</p>
+
+<h3>Roles in the LLN and the CLT</h3>
+<ul>
+<li><b>Weak LLN.</b> X̄<sub>n</sub> → μ in probability for i.i.d. variables with finite mean. With finite variance there is a one-line proof: E(X̄<sub>n</sub> − μ)² = σ²/n → 0, so X̄<sub>n</sub> → μ in L², hence in probability.</li>
+<li><b>Strong LLN</b> (Kolmogorov). X̄<sub>n</sub> → μ almost surely. This is the statement about <em>one</em> infinite sequence of observations: the running average eventually enters any band around μ and never leaves. The weak law only says that at each fixed large n, most sequences are inside the band.</li>
+<li><b>CLT.</b> √n (X̄<sub>n</sub> − μ)/σ → N(0,1) <em>in distribution</em> only. The normalised quantity does not converge in probability or a.s. to anything: it keeps fluctuating, only its law settles. In practice this is what justifies approximate confidence intervals and tests, together with Slutsky's lemma (replacing σ by the sample standard deviation does not change the limit) and the delta method.</li>
+</ul>
+
+<h3>Lab A – the sample mean seen through the four modes</h3>
+<div class="card ctl">
+ <label>distribution <select id="dA"><option value="bern">Bernoulli(0.3)</option><option value="unif">Uniform(0,1)</option><option value="exp">Exponential(1)</option><option value="cauchy">Cauchy (no mean)</option></select></label>
+ <label>ε <input type="number" id="epsA" placeholder="ε" value="0.05" step="0.01" style="width:75px"></label>
+ <label>n max <input type="number" id="nA" placeholder="steps" value="1000" style="width:85px"></label>
+ <label>paths <input type="number" id="mA" placeholder="paths" value="500" style="width:85px"></label>
+ <button class="btn pri" id="goA">New sample</button>
+</div>
+<p>Eight running means X̄<sub>k</sub> (log scale for k); dashed lines are μ ± ε.</p>
+<canvas id="pathA" width="560" height="300"></canvas>
+<div class="wide"><table>
+<thead><tr><th>n</th><th>P(|X̄<sub>n</sub> − μ| &gt; ε)<br><span class="mute">in probability</span></th><th>P(sup<sub>n≤k≤<span id="nTxtA"></span></sub> |X̄<sub>k</sub> − μ| &gt; ε)<br><span class="mute">a.s. flavour</span></th><th>E(X̄<sub>n</sub> − μ)²: sim / σ²/n<br><span class="mute">L²</span></th><th>KS distance of √n(X̄<sub>n</sub> − μ)/σ from N(0,1)<br><span class="mute">in distribution</span></th></tr></thead>
+<tbody id="tabA"></tbody></table></div>
+<p class="mute">Histogram of √n(X̄<sub>n</sub> − μ)/σ at the last n, with the standard normal density:</p>
+<canvas id="histA" width="560" height="300"></canvas>
+<p>All four columns go to zero for the three distributions with a finite variance. The a.s. column is always at least as large as the probability column, because "the sequence is outside the band at some k ≥ n" includes "it is outside at n". With the Cauchy law none of them decreases: the mean of n Cauchy variables is again Cauchy, so there is no law of large numbers (the mean does not exist) and no CLT. This is why the finite-mean and finite-variance hypotheses are not decoration.</p>
+
+<h3>Lab B – why the arrows cannot be reversed</h3>
+<div class="card ctl">
+ <label>example <select id="ex">
+  <option value="ex1">1. in probability and L², not a.s. ("typewriter")</option>
+  <option value="ex2">2. a.s., not in L² ("moving spike")</option>
+  <option value="ex3">3. in distribution, not in probability</option></select></label>
+ <button class="btn" id="omega">Draw another ω</button>
+</div>
+<ul>
+<li><b>1.</b> ω uniform on [0,1]. In block j = 1, 2, 3, … we sweep j intervals of length 1/j across [0,1], one after the other, and X<sub>n</sub> is the indicator of the n-th interval. P(X<sub>n</sub> = 1) = 1/j → 0 and E X<sub>n</sub>² = 1/j → 0, so X<sub>n</sub> → 0 in probability and in L². But every ω is covered exactly once in each block, so X<sub>n</sub>(ω) = 1 infinitely often: no a.s. convergence.</li>
+<li><b>2.</b> X<sub>n</sub> = n · 1{ω &lt; 1/n}. For any ω &gt; 0 the sequence is 0 from n &gt; 1/ω on, so X<sub>n</sub> → 0 a.s. But E X<sub>n</sub>² = n²·(1/n) = n → ∞ (and even E X<sub>n</sub> = 1 does not go to 0): the rare event is large enough to keep the moments away from 0.</li>
+<li><b>3.</b> Z ~ N(0,1) and X<sub>n</sub> = (−1)<sup>n</sup> Z. Every X<sub>n</sub> has exactly the N(0,1) law, so X<sub>n</sub> → Z in distribution trivially. But |X<sub>n</sub> − Z| = 2|Z| for odd n, so P(|X<sub>n</sub> − Z| &gt; 0.1) keeps jumping back to about 96%: no convergence in probability to Z. Distribution only sees the law, never the pairing with Z.</li>
+</ul>
+<div class="seq" id="seq"></div><p id="seqTxt" class="mute"></p>
+<div class="wide"><table><thead><tr id="hB"></tr></thead><tbody id="tabB"></tbody></table></div>
+
+<h3>Why √n keeps appearing</h3>
+<p>For independent (or just uncorrelated) variables with variance σ² the variances add: Var(X<sub>1</sub> + … + X<sub>n</sub>) = nσ². The standard deviation of the sum grows like √n (not n), because positive and negative fluctuations partly cancel. Consequently:</p>
+<div class="eq">Var(X̄<sub>n</sub>) = σ²/n &nbsp; (standard error σ/√n), &nbsp;&nbsp; Var(S<sub>n</sub>/√n) = σ²</div>
+<p>Dividing by n kills the fluctuations (LLN, the limit is a constant); dividing by √n is the <em>only</em> choice that keeps them at a fixed non-trivial size, and that is the scale at which the normal limit of the CLT appears. For n<sup>α</sup>(X̄<sub>n</sub> − μ) the variance is σ² n<sup>2α−1</sup>: it vanishes for α &lt; ½, explodes for α &gt; ½, and equals σ² at α = ½.</p>
+<p>In statistical inference the same factor means estimators are typically "√n-consistent": √n(θ̂ − θ) → N(0, V) (for the maximum likelihood estimator V is the inverse Fisher information). Practical consequence: the error shrinks like 1/√n, so halving it takes four times as much data.</p>
+<p><b>Independence matters.</b> If the variables are correlated the covariances enter: with equal correlation ρ, Var(S<sub>n</sub>) = nσ²(1 + (n − 1)ρ), which grows like n², and Var(X̄<sub>n</sub>) tends to ρσ² instead of 0. The sample mean then no longer converges to μ (it converges to the shared random component) and neither the LLN in L² nor the √n rule holds. Theorems for dependent data need the correlation to decay (mixing, martingale differences). Heavy tails are the other way to break the rule: with infinite variance the right scaling is n<sup>1/a</sup> with a &lt; 2, and the limit is not normal.</p>
+<h3>Lab C – scaling and correlation (normal data, σ² = 1)</h3>
+<div class="card ctl">
+ <label>exponent α <input type="range" id="alpha" min="0.2" max="0.8" step="0.05" value="0.5"> <span id="av" class="mono">0.50</span></label>
+ <label>correlation ρ <input type="range" id="rho" min="0" max="0.5" step="0.05" value="0"> <span id="rv" class="mono">0.00</span></label>
+</div>
+<p>Columns show simulation / theory. Try α = 0.3 and 0.7 with ρ = 0, then raise ρ and watch Var(X̄<sub>n</sub>) stop at ρ instead of decaying.</p>
+<div class="wide"><table><thead><tr><th>n</th><th>Var(S<sub>n</sub>)</th><th>Var(X̄<sub>n</sub>)</th><th>Var(n<sup>α</sup>·X̄<sub>n</sub>)</th></tr></thead><tbody id="tabC"></tbody></table></div>
+<canvas id="plotC" width="560" height="300"></canvas>
+</section>
+
+<!-- ====================== PART 2 ====================== -->
+<section id="p2" hidden>
+<h2>Conditional probability, Bayes' theorem and inference</h2>
+<h3>From conditional probability to Bayes</h3>
+<p>The conditional probability of A given B is the probability of A once we know B happened: P(A | B) = P(A ∩ B) / P(B), for P(B) &gt; 0. Writing the intersection both ways, P(A ∩ B) = P(A | B) P(B) = P(B | A) P(A), gives Bayes' theorem:</p>
+<div class="eq">P(A | B) = P(B | A) · P(A) / P(B), &nbsp; with P(B) = Σ<sub>i</sub> P(B | A<sub>i</sub>) P(A<sub>i</sub>) (law of total probability)</div>
+<p>It reverses the conditioning: from "how likely is the evidence if the hypothesis is true" to "how likely is the hypothesis given the evidence". People confuse the two all the time (see the medical test below).</p>
+<h3>Prior, likelihood, posterior</h3>
+<p>In inference the hypotheses are values of a parameter θ and the evidence is the data x:</p>
+<div class="eq">p(θ | x) = p(x | θ) · p(θ) / p(x), &nbsp; i.e. &nbsp; <b>posterior ∝ likelihood × prior</b></div>
+<ul>
+<li><b>Prior p(θ)</b>: what we believe about θ before seeing the data (from earlier studies, expert knowledge, or a deliberately vague choice).</li>
+<li><b>Likelihood L(θ) = p(x | θ)</b>: how probable the observed data are for each value of θ. Seen as a function of θ it is not a probability distribution (it need not integrate to 1). It is the only place where the data enter, and it is also what the frequentist maximum likelihood method uses.</li>
+<li><b>Posterior p(θ | x)</b>: the updated distribution over θ. The denominator p(x) = ∫ p(x | θ)p(θ)dθ only normalises it.</li>
+</ul>
+<p>Updating is the central idea: the posterior of today is the prior of tomorrow, and new data can be absorbed one at a time or all at once with the same result. The output is a whole distribution, so statements like "the probability that θ &gt; 0.5 is 93%" or "θ is in this interval with 95% probability" are meaningful, which a frequentist confidence interval does not claim.</p>
+
+<h3>Example 1 – a medical test</h3>
+<div class="card">
+ <div class="row ctl">
+  <label>prevalence % <input type="number" id="prev" placeholder="%" value="1" step="0.1" min="0" max="100" style="width:80px"></label>
+  <label>sensitivity % <input type="number" id="sens" placeholder="%" value="90" step="1" min="0" max="100" style="width:80px"></label>
+  <label>specificity % <input type="number" id="spec" placeholder="%" value="91" step="1" min="0" max="100" style="width:80px"></label>
+ </div>
+ <div id="bars"></div><div id="medOut"></div>
+</div>
+<p>Here the prior is the prevalence, the likelihood is the pair sensitivity P(+ | ill) and false-positive rate 1 − specificity, and the posterior is P(ill | +). With the default numbers a positive result is right only in about one case out of ten, because the healthy people are so many that even a small false-positive rate produces more false alarms than true cases. Raise the prevalence and watch the posterior grow: the same test means something different in a different population.</p>
+
+<h3>Example 2 – is the coin fair? (Beta–Binomial)</h3>
+<p>Data: h heads in n flips, likelihood L(θ) ∝ θ<sup>h</sup>(1 − θ)<sup>n−h</sup>. With a Beta(a, b) prior the posterior is again a Beta, namely Beta(a + h, b + n − h). The prior behaves like a + b "imaginary flips" added to the real ones, so the posterior mean (a + h)/(a + b + n) is a weighted average of the prior mean and the data proportion h/n, with the weight on the data growing with n.</p>
+<div class="card">
+ <div class="row ctl">
+  <label>prior <select id="prior"><option value="flat">flat Beta(1,1)</option><option value="jef">Jeffreys Beta(½,½)</option><option value="skep">fair-coin belief Beta(20,20)</option><option value="opt">mostly-heads belief Beta(8,2)</option></select></label>
+  <label>heads <input type="number" id="heads" placeholder="heads" style="width:80px"></label>
+  <label>tails <input type="number" id="tails" placeholder="tails" style="width:80px"></label>
+ </div>
+ <div class="row ctl">
+  <label>true θ for flipping <input type="range" id="theta" min="0.1" max="0.9" step="0.05" value="0.7"> <span id="tv" class="mono">0.70</span></label>
+  <button class="btn" id="f1">+1 flip</button><button class="btn" id="f10">+10</button><button class="btn" id="f100">+100</button><button class="btn" id="f1000">+1000</button><button class="btn" id="reset">Reset data</button>
+ </div>
+ <canvas id="coinPlot" width="560" height="300"></canvas>
+ <div id="coinOut"></div>
+ <h4>Same data, different priors</h4>
+ <div class="wide"><table><thead><tr><th>prior</th><th>prior mean</th><th>posterior mean</th><th>95% credible interval</th><th>P(θ &gt; 0.5)</th></tr></thead><tbody id="priorTab"></tbody></table></div>
+</div>
+<p>Start with 3 heads and 1 tail: with the flat prior the posterior is wide and favours heads, with the fair-coin prior it barely moves from 0.5, with the heads-prior it is even more optimistic. Then add flips from the θ = 0.7 coin: after a few hundred flips all priors agree, because the likelihood dominates. The data wash out the prior, unless the prior puts (almost) no mass where the truth is, in which case it takes very many observations to recover.</p>
+
+<h3>Advantages and limitations</h3>
+<ul>
+<li><b>Advantages.</b> Prior knowledge and data are combined in a principled way; the result is a full distribution with direct probability statements; sequential updating is natural; with little data a sensible prior stabilises estimates (regularisation), and the framework handles nuisance parameters and hierarchical models.</li>
+<li><b>Limitations.</b> The prior is a modelling choice and with small samples the conclusions depend on it (see the table above); "non-informative" priors are not unique and can be improper or not invariant under reparametrisation. The posterior is only as good as the likelihood model. Outside conjugate pairs like Beta–Binomial the posterior needs numerical computation (MCMC, variational methods). And a vague prior in a model with many parameters may influence the result more than one thinks.</li>
+<li><b>In practice.</b> It is good practice to report the prior, to check sensitivity to reasonable alternative priors, and to compare with the frequentist estimate: for large samples the two agree (the Bernstein–von Mises theorem), for small samples they may differ, and the difference is itself informative.</li>
+</ul>
+<p>Other applications built on the same updating rule are spam filters (naive Bayes), A/B testing, diagnostic reasoning in medicine, and filtering and tracking in engineering (Kalman filter).</p>
+</section>
+</main>
+<script src="theory.js?v=1"></script>
+</body>
+</html>
