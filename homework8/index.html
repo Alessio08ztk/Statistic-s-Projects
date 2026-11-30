@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Homework – Correlation and regression</title>
+<link rel="stylesheet" href="corr.css?v=1">
+</head>
+<body>
+<main>
+<h1>Correlation and Regression</h1>
+<p class="sub">Two regression lines, one correlation coefficient, and why independence implies uncorrelation.</p>
+
+<h2>Theory</h2>
+<p><b>Covariance and correlation.</b> For two variables the covariance is cov(X, Y) = E[(X − E X)(Y − E Y)] = E[XY] − E[X]E[Y], and the correlation coefficient is the covariance rescaled by the two standard deviations, so that it has no units:</p>
+<div class="eq">r = cov(X, Y) / (s<sub>X</sub> s<sub>Y</sub>), &nbsp;&nbsp; −1 ≤ r ≤ 1</div>
+<p>The bound comes from Cauchy–Schwarz: for the standardised variables U, V and any real t, 0 ≤ E[(U − tV)²] = 1 − 2tr + t², and a quadratic that is never negative has a non-positive discriminant, 4r² − 4 ≤ 0. Equality holds exactly when Y is an exact linear function of X. So r measures <em>linear</em> association only; it says nothing about nonlinear relationships or about causes.</p>
+
+<p><b>Regression: finding a and b.</b> To predict y from x with a line y = a + bx we minimise the sum of squared vertical errors</p>
+<div class="eq">S(a, b) = Σ (y<sub>i</sub> − a − b x<sub>i</sub>)²</div>
+<p>Setting the partial derivatives to zero gives the normal equations</p>
+<div class="eq">∂S/∂a = 0 ⇒ n·a + b Σx<sub>i</sub> = Σy<sub>i</sub> &nbsp;&nbsp;&nbsp;&nbsp; ∂S/∂b = 0 ⇒ a Σx<sub>i</sub> + b Σx<sub>i</sub>² = Σx<sub>i</sub>y<sub>i</sub></div>
+<p>The first equation says ȳ = a + b·x̄, so the line goes through the point of means. Substituting a = ȳ − b·x̄ in the second one:</p>
+<div class="eq">b = Σ(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ) / Σ(x<sub>i</sub> − x̄)² = cov(x, y)/s<sub>x</sub>² = r · s<sub>y</sub>/s<sub>x</sub>, &nbsp;&nbsp; a = ȳ − b·x̄</div>
+<p>S is a convex quadratic in (a, b) (its Hessian is positive definite as long as the x values are not all equal), so this is the unique minimum.</p>
+<p><b>The second line.</b> Exchanging the roles of the variables (predict x from y, minimising horizontal errors) gives, by symmetry,</p>
+<div class="eq">x = a′ + b′·y, &nbsp;&nbsp; b′ = cov(x, y)/s<sub>y</sub>² = r · s<sub>x</sub>/s<sub>y</sub>, &nbsp;&nbsp; a′ = x̄ − b′·ȳ</div>
+<p>Multiplying the two slopes, b · b′ = r² (s<sub>y</sub>/s<sub>x</sub> and s<sub>x</sub>/s<sub>y</sub> cancel), and b and b′ always have the same sign as the covariance. Hence</p>
+<div class="eq">r = ± √(b · b′)</div>
+<p>i.e. |r| is the geometric mean of the two regression coefficients, with the sign they share. Both lines pass through (x̄, ȳ). Written as y on x the second line has slope 1/b′, and b/(1/b′) = r², so the lines coincide only when |r| = 1, and become perpendicular (a horizontal and a vertical line) when r = 0. This is the origin of the word "regression": for |r| &lt; 1 a prediction is closer to the mean, in standard deviation units, than the value it is based on.</p>
+
+<h2>Data and results</h2>
+<div class="card">
+ <div class="row ctl">
+  <label>dataset <select id="preset">
+   <option value="an1">Anscombe I</option><option value="an2">Anscombe II</option><option value="an3">Anscombe III</option><option value="an4">Anscombe IV</option>
+   <option value="lin">Simulated: linear + noise</option><option value="none">Simulated: no relation</option>
+   <option value="quad">Simulated: y = x² (symmetric)</option><option value="circle">Simulated: points on a circle</option><option value="own">My own data</option></select></label>
+  <button class="btn" id="again">New sample</button>
+ </div>
+ <textarea id="data" placeholder="x,y (one pair per line)" style="min-height:120px"></textarea>
+ <p id="msg" class="mute"></p>
+</div>
+<div id="results">
+ <div class="wide"><table id="st"></table></div>
+ <h3>The two regression lines</h3>
+ <canvas id="plot" class="click" width="560" height="380"></canvas>
+ <p class="mute">Dots: data. Orange dot: (x̄, ȳ). The orange line minimises vertical errors (y on x), the blue line minimises horizontal errors (x on y). Click on the plot to add a point and see both lines move.</p>
+ <pre id="verify"></pre>
+ <h3>Try your own line</h3>
+ <div class="card">
+  <div class="row ctl">
+   <label>slope b <input type="range" id="ub"> <span id="ubv" class="mono"></span></label>
+   <label>height at x̄ <input type="range" id="uc"> intercept a = <span id="ucv" class="mono"></span></label>
+   <button class="btn" id="snap">Snap to best line</button>
+  </div>
+  <p id="uOut"></p>
+ </div>
+</div>
+<p><b>About the presets.</b> The four Anscombe sets have practically the same r ≈ 0.816, the same means, the same regression line y ≈ 3 + 0.5x, and completely different pictures: a normal noisy line, a perfect parabola, a line with one outlier, and a vertical stack of points with one leverage point deciding everything. So r and the line alone are never enough, always look at the scatter plot. The symmetric parabola and the circle have r close to 0 (the exact value depends on the random sample) although y is a function of x (for the circle, nearly): they are the "uncorrelated but dependent" cases of the proof below.</p>
+
+<h2>Independence implies uncorrelation</h2>
+<p><b>Claim.</b> If X and Y are independent and have finite variances, then cov(X, Y) = 0, hence r = 0 (when both standard deviations are positive).</p>
+<div class="proof">
+<p><b>Proof.</b> Since cov(X, Y) = E[XY] − E[X]E[Y], it is enough to show that E[XY] = E[X]E[Y].</p>
+<p><em>Discrete case.</em> Independence means P(X = x, Y = y) = P(X = x)P(Y = y) for all x, y. Then</p>
+<div class="eq">E[XY] = Σ<sub>x</sub> Σ<sub>y</sub> x y P(X=x)P(Y=y) = (Σ<sub>x</sub> x P(X=x)) · (Σ<sub>y</sub> y P(Y=y)) = E[X] E[Y]</div>
+<p><em>Continuous case.</em> Independence means the joint density factorises, f(x, y) = f<sub>X</sub>(x) f<sub>Y</sub>(y). Then</p>
+<div class="eq">E[XY] = ∬ x y f<sub>X</sub>(x) f<sub>Y</sub>(y) dx dy = (∫ x f<sub>X</sub>(x) dx) · (∫ y f<sub>Y</sub>(y) dy) = E[X] E[Y]</div>
+<p>The exchange of the integrals (Fubini) is allowed because E|XY| = E|X|·E|Y| is finite, which follows from finite variances. (In general, the same holds for any independent integrable variables: prove it first for indicators, then simple functions, then pass to the limit.)</p>
+<p>Therefore cov(X, Y) = E[XY] − E[X]E[Y] = 0, and r = cov/(s<sub>X</sub>s<sub>Y</sub>) = 0. ∎</p>
+</div>
+<p><b>The converse is false.</b> Let X ~ N(0, 1) and Y = X². Then E[X] = 0 and E[XY] = E[X³] = 0 (an odd moment of a symmetric law), so cov(X, Y) = 0 and r = 0. But Y is a function of X, so they are as dependent as variables can be: for instance P(|X| &lt; 1, Y &gt; 1) = 0 while P(|X| &lt; 1) · P(Y &gt; 1) &gt; 0. Correlation only detects linear dependence. There is one important case where the converse does hold: if (X, Y) is <em>jointly</em> normal, uncorrelated is equivalent to independent. (Two normal marginals are not enough, X and X² above would not be jointly normal.)</p>
+
+<h3>Lab – what does r look like for independent and for dependent data?</h3>
+<div class="card">
+ <div class="row ctl">
+  <label>model <select id="labModel"><option value="ind">X, Y independent N(0,1)</option><option value="sq">Y = X² (dependent)</option><option value="lin">Y = X + noise (dependent, linear)</option></select></label>
+  <label>sample size n <input type="number" id="labN" placeholder="n" value="30" style="width:80px"></label>
+  <button class="btn pri" id="labGo">New samples</button>
+ </div>
+ <div class="panels">
+  <div><h4>one sample</h4><canvas id="labScatter" width="420" height="260"></canvas></div>
+  <div><h4>r over 3000 samples</h4><canvas id="labHist" width="420" height="260"></canvas></div>
+ </div>
+ <p id="labOut"></p>
+</div>
+<p>For independent data r is not exactly 0 in a given sample, it fluctuates around 0 with standard deviation about 1/√(n − 1): uncorrelation is a property of the <em>population</em>, while the sample r is an estimate that shrinks towards 0 as n grows. For Y = X² the average of r is also close to 0, even though the scatter plot shows a clear parabola; for Y = X + noise it is centred well away from 0. A value of r near 0 therefore rules out a linear relationship, not a relationship in general.</p>
+
+<h2>Take-aways</h2>
+<ul>
+<li>The slope is b = r·s<sub>y</sub>/s<sub>x</sub> and b′ = r·s<sub>x</sub>/s<sub>y</sub>: r is a standardised slope, and r² = b·b′ is the fraction of the variance of y explained by the line (also 1 − SSE/SS<sub>yy</sub>).</li>
+<li>Two different lines exist because the two regression problems minimise different errors; they merge only for a perfect linear relationship.</li>
+<li>Independence ⇒ uncorrelated, never the reverse (except for jointly normal variables).</li>
+<li>Correlation is not causation: even a very strong r only says that the variables move together linearly, not why. A confounder or the direction of influence may explain it, and the regression of y on x is no more causal than the regression of x on y.</li>
+</ul>
+</main>
+<script src="corr.js?v=1"></script>
+</body>
+</html>
