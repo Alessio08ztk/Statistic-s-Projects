@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poisson process, parabola regression, Cauchy–Schwarz</title>
+<link rel="stylesheet" href="stoch.css?v=1">
+</head>
+<body>
+<main>
+<h1>Poisson Process, Parabola Regression, Cauchy–Schwarz</h1>
+<p class="sub">One page, three parts.</p>
+<div class="links"><a id="l1" href="#ex1">Exercise 1 – Poisson process</a><a id="l2" href="#ex2">Exercise 2 – Parabola and R²</a><a id="l3" href="#cs">1.B – Cauchy–Schwarz, Hölder</a></div>
+
+<!-- ====================== EXERCISE 1 ====================== -->
+<section id="ex1">
+<h2>Exercise 1 – Simulating a Poisson process</h2>
+<p>A Poisson process with rate λ counts random arrivals: N(0) = 0, the counts in disjoint time intervals are independent, and the count in an interval of length t is Poisson(λt). The page simulates arrival times on [0, T] in three different ways and then measures everything only from the arrival times, so that the three methods can be compared with the same theory:</p>
+<ul>
+<li><b>Tiny slices</b> (closest to the definition): cut time into slices of length dt, and in each slice put an arrival with probability λ·dt, independently.</li>
+<li><b>Exponential gaps</b>: add independent Exp(λ) waiting times. This is the usual algorithm, but it already assumes the result we want to check, so it is only a cross-check.</li>
+<li><b>Uniform order statistics</b>: draw N ~ Poisson(λT), then N uniform points on [0, T], sorted.</li>
+</ul>
+<div class="card ctl">
+ <label>rate λ <input type="number" id="lam" placeholder="λ" value="2" step="0.5" style="width:75px"></label>
+ <label>horizon T <input type="number" id="T" placeholder="T" value="20" style="width:75px"></label>
+ <label>paths <input type="number" id="m" placeholder="paths" value="300" style="width:80px"></label>
+ <label>method <select id="meth"><option value="slice">tiny slices</option><option value="exp">exponential gaps</option><option value="uni">uniform order statistics</option></select></label>
+ <label>arrival index k <input type="number" id="kk" placeholder="k" value="5" style="width:65px"></label>
+ <label>count window <input type="number" id="tw" placeholder="length" value="5" style="width:70px"></label>
+ <button class="btn pri" id="go1">New simulation</button>
+</div>
+<p>Five sample paths of N(t):</p>
+<canvas id="paths" width="560" height="280"></canvas>
+<div class="panels">
+ <div><h4>interarrival times (orange: Exp(λ) density)</h4><canvas id="gapPlot" width="420" height="260"></canvas></div>
+ <div><h4>arrival time S<sub>k</sub> (orange: Gamma(k, λ) density)</h4><canvas id="skPlot" width="420" height="260"></canvas></div>
+ <div><h4>counts in windows (dots: Poisson(λ·window))</h4><canvas id="cntPlot" width="420" height="260"></canvas></div>
+</div>
+<div class="wide"><table><thead><tr><th>quantity</th><th>empirical</th><th>theory</th><th>comparison</th></tr></thead><tbody id="ex1Tab"></tbody></table></div>
+<p class="mute">To avoid a bias from the end of the observation window (long gaps near T are cut off) the gap statistics use only the first K = λT/2 = <span id="kTxt"></span> gaps of each path. <span id="drop"></span> Counts use all disjoint windows of the given length inside [0, T].</p>
+<h4>Memorylessness</h4>
+<p>P(W &gt; s + t | W &gt; s) should equal P(W &gt; t) = e<sup>−λt</sup>. Here t = 1/λ, so the theoretical value is e<sup>−1</sup> ≈ 0.368 whatever s is.</p>
+<div class="wide"><table><thead><tr><th>s</th><th>P(W &gt; s + t | W &gt; s)</th><th>P(W &gt; t)</th><th>theory</th></tr></thead><tbody id="memTab"></tbody></table></div>
+
+<h3>Proofs of the theoretical results</h3>
+<p>Definition used: N(0) = 0, independent increments, and N(t + s) − N(s) ~ Poisson(λt). Equivalently (infinitesimal form): in a short time h there is one arrival with probability λh + o(h), two or more with probability o(h), independently of the past.</p>
+<div class="proof">
+<p><b>1. N(t) ~ Poisson(λt) from the slice picture.</b> Cut [0, t] into n slices with an arrival probability λt/n each, independent. The count is Binomial(n, λt/n) and</p>
+<div class="eq">P(N = k) = C(n, k)(λt/n)<sup>k</sup>(1 − λt/n)<sup>n−k</sup> = (λt)<sup>k</sup>/k! · [n(n−1)…(n−k+1)/n<sup>k</sup>] · (1 − λt/n)<sup>n</sup> · (1 − λt/n)<sup>−k</sup> → e<sup>−λt</sup>(λt)<sup>k</sup>/k!</div>
+<p>since the bracket and the last factor tend to 1 and (1 − λt/n)<sup>n</sup> → e<sup>−λt</sup>. (Alternative: p<sub>n</sub>(t) = P(N(t) = n) satisfies p<sub>0</sub>′ = −λp<sub>0</sub> and p<sub>n</sub>′ = −λp<sub>n</sub> + λp<sub>n−1</sub>, solved by the Poisson formula.)</p>
+<p><b>2. The first interarrival time is Exp(λ).</b> The first arrival is later than t exactly when there is no arrival in [0, t]:</p>
+<div class="eq">P(W<sub>1</sub> &gt; t) = P(N(t) = 0) = e<sup>−λt</sup>, &nbsp; so W<sub>1</sub> has density λe<sup>−λt</sup></div>
+<p><b>3. The interarrival times are independent and identically distributed.</b> Given that the first arrival is at s, the event "no arrival in (s, s + t]" involves an interval disjoint from [0, s], so by independent increments</p>
+<div class="eq">P(W<sub>1</sub> ∈ ds, W<sub>2</sub> &gt; t) = P(N(s) = 0, one arrival in ds, none in (s, s+t]) = λe<sup>−λs</sup>ds · e<sup>−λt</sup></div>
+<p>The joint law factorises into the density of W<sub>1</sub> times e<sup>−λt</sup>, so W<sub>2</sub> ~ Exp(λ) independently of W<sub>1</sub>; repeating the argument gives the whole sequence.</p>
+<p><b>4. Memorylessness.</b> P(W &gt; s + t | W &gt; s) = e<sup>−λ(s+t)</sup>/e<sup>−λs</sup> = e<sup>−λt</sup> = P(W &gt; t). (The exponential is the only continuous law on (0, ∞) with this property.)</p>
+<p><b>5. The arrival time S<sub>n</sub> = W<sub>1</sub> + … + W<sub>n</sub> is Gamma(n, λ).</b> The n-th arrival is before t exactly when at least n arrivals occurred in [0, t]: {S<sub>n</sub> ≤ t} = {N(t) ≥ n}. So F(t) = Σ<sub>j≥n</sub> p<sub>j</sub>(t) and, using p<sub>j</sub>′ = −λp<sub>j</sub> + λp<sub>j−1</sub>, the sum telescopes:</p>
+<div class="eq">F′(t) = Σ<sub>j≥n</sub> (−λp<sub>j</sub> + λp<sub>j−1</sub>) = λp<sub>n−1</sub>(t) = λe<sup>−λt</sup>(λt)<sup>n−1</sup>/(n − 1)!</div>
+<p>which is the Gamma(n, λ) (Erlang) density, with mean n/λ and variance n/λ² (sum of n independent Exp(λ) variables).</p>
+<p><b>6. Why the third simulation method works.</b> Given N(T) = n, the arrival times are distributed as the order statistics of n uniform points on [0, T]: the joint density of (S<sub>1</sub>, …, S<sub>n</sub>, N(T) = n) at s<sub>1</sub> &lt; … &lt; s<sub>n</sub> ≤ T is λ<sup>n</sup>e<sup>−λT</sup> (n gaps with density λe<sup>−λw</sup> and no arrival after s<sub>n</sub>), while P(N(T) = n) = e<sup>−λT</sup>(λT)<sup>n</sup>/n!; dividing gives n!/T<sup>n</sup>, the density of sorted uniforms.</p>
+</div>
+<p><b>What the experiment shows.</b> Whatever the method, the gap histogram follows λe<sup>−λx</sup>, the histogram of S<sub>k</sub> follows the Gamma density (mean k/λ, variance k/λ²), and window counts have mean ≈ variance ≈ λ·window (variance/mean ≈ 1, the signature of the Poisson law). The KS distances are small and shrink when you add paths. With the tiny-slice method the gaps are multiples of dt, which is a very small discretisation error here.</p>
+</section>
+
+<!-- ====================== EXERCISE 2 ====================== -->
+<section id="ex2" hidden>
+<h2>Exercise 2 – Regression with a parabola and R²</h2>
+<p>We now fit y = a + bx + cx², minimising Σ(y<sub>i</sub> − a − bx<sub>i</sub> − cx<sub>i</sub>²)². Setting the three partial derivatives to zero gives the normal equations (a 3 × 3 linear system):</p>
+<div class="eq">
+n·a + (Σx)·b + (Σx²)·c = Σy<br>
+(Σx)·a + (Σx²)·b + (Σx³)·c = Σxy<br>
+(Σx²)·a + (Σx³)·b + (Σx⁴)·c = Σx²y</div>
+<p>The page solves it by Gaussian elimination (on the standardised x, to keep the system well conditioned). The coefficient of determination is</p>
+<div class="eq">R² = 1 − SSE/SST = 1 − Σ(y<sub>i</sub> − ŷ<sub>i</sub>)² / Σ(y<sub>i</sub> − ȳ)²</div>
+<p>the share of the variance of y explained by the fitted curve.</p>
+<div class="card">
+ <div class="row ctl">
+  <label>dataset <select id="preset2">
+   <option value="par">Simulated: noisy parabola</option><option value="lin">Simulated: noisy line</option><option value="sym">Simulated: y = x² on [−3, 3]</option>
+   <option value="noise">Simulated: no relation</option><option value="an2">Anscombe II</option><option value="own">My own data</option></select></label>
+  <button class="btn" id="again2">New sample</button>
+ </div>
+ <textarea id="data2" placeholder="x,y (one pair per line)" style="min-height:110px"></textarea>
+ <p id="msg2" class="mute"></p>
+</div>
+<div id="res2">
+ <canvas id="plot2" class="click" width="560" height="360"></canvas>
+ <p class="mute">Orange: parabola. Blue: straight line. Click on the plot to add a point.</p>
+ <pre id="out2"></pre>
+</div>
+
+<h3>Discussion: R² in the parabolic and in the linear case</h3>
+<p><b>Linear case.</b> For a line with intercept, R² = r², the squared Pearson correlation between x and y. The reason: ŷ = ȳ + b(x − x̄) with b = r·s<sub>y</sub>/s<sub>x</sub>, so SSR = b²·S<sub>xx</sub> = r²·SST.</p>
+<p><b>Parabola.</b> R² is still SSR/SST, but it is no longer r²<sub>xy</sub>. What survives is a more general statement: for any least-squares fit with an intercept, R² equals the squared correlation between the observed y and the fitted ŷ,</p>
+<div class="eq">R² = r²<sub>y,ŷ</sub></div>
+<p>(because the residuals are orthogonal to the fitted values, and to the constants). The page prints both numbers; they agree. The two models are nested (the line is the parabola with c = 0), so the parabola can never fit worse: R²<sub>parabola</sub> ≥ R²<sub>line</sub>. Moreover, the gain has a clean form:</p>
+<div class="eq">R²<sub>parabola</sub> − R²<sub>line</sub> = ρ² · (1 − R²<sub>line</sub>)</div>
+<p>where ρ is the <em>partial correlation</em> of y and x² given x (the correlation between what the line leaves unexplained in y and what x cannot explain in x²). It is exactly what the printout shows.</p>
+<p><b>When does the parabola R² coincide with r²<sub>xy</sub>?</b> Exactly when ρ = 0, i.e. when the best parabola is a straight line (ĉ = 0), so the x² term adds nothing. Examples: data truly linear (up to noise that happens to be uncorrelated with the curvature), or any data where the residuals of the linear fit are orthogonal to the part of x² not explained by x. For a symmetric design (x values symmetric around 0) with y = x², r<sub>xy</sub> ≈ 0, so r² ≈ 0, yet the parabola gives R² ≈ 1: this is the clearest case where they differ. Try the "y = x²" and "Anscombe II" presets: the line gives R² ≈ 0 (resp. 0.67) while the parabola explains almost everything. For Anscombe II this is also why r = 0.816 is misleading: the relationship is a perfect curve.</p>
+<p><b>Other differences from the linear case.</b> R² never decreases when a regressor is added, even a useless one, so it cannot be used alone to choose the model. The adjusted R² = 1 − (1 − R²)(n − 1)/(n − p − 1), with p the number of regressors besides the intercept, penalises the extra parameter, and the F-test on the x² term (shown above, with its p-value) tells whether the improvement is more than what chance would give. The lab below shows the effect with data where y is pure noise.</p>
+<h3>Lab – R² for free</h3>
+<div class="card">
+ <div class="row ctl"><label>sample size n <input type="number" id="labN" placeholder="n" value="15" style="width:80px"></label><button class="btn pri" id="lab2Go">Run</button></div>
+ <div id="lab2Out"></div>
+ <p class="mute">With y unrelated to x, a model with p regressors has E[R²] = p/(n − 1): fitting a parabola doubles the "explained" variance compared with the line, and with small n it can look substantial. The adjusted R² corrects this on average.</p>
+</div>
+</section>
+
+<!-- ====================== 1.B ====================== -->
+<section id="cs" hidden>
+<h2>1.B – Cauchy–Schwarz inequality (and Hölder)</h2>
+<p><b>Statement.</b> For vectors x, y in ℝ<sup>n</sup>: |x·y| ≤ ‖x‖ ‖y‖, with equality if and only if x and y are linearly dependent.</p>
+<div class="proof">
+<p><b>Proof.</b> If y = 0 both sides are 0. Otherwise, for every real t,</p>
+<div class="eq">0 ≤ ‖x − ty‖² = ‖x‖² − 2t (x·y) + t² ‖y‖²</div>
+<p>Choose t = (x·y)/‖y‖² (the value that minimises the right-hand side):</p>
+<div class="eq">0 ≤ ‖x‖² − (x·y)²/‖y‖² &nbsp; ⇒ &nbsp; (x·y)² ≤ ‖x‖² ‖y‖² &nbsp; ⇒ &nbsp; |x·y| ≤ ‖x‖ ‖y‖</div>
+<p>Equality needs ‖x − ty‖ = 0, i.e. x = ty. ∎</p>
+<p><em>Second proof (discriminant).</em> The quadratic in t, ‖y‖²t² − 2(x·y)t + ‖x‖², is never negative, so it has at most one real root, so its discriminant 4(x·y)² − 4‖x‖²‖y‖² is ≤ 0.</p>
+<p><em>Geometric reading.</em> x·y = ‖x‖‖y‖cos θ, and |cos θ| ≤ 1. The inequality is exactly the statement that the angle between two vectors is well defined.</p>
+</div>
+<div class="card">
+ <div class="row ctl"><label>angle θ <input type="range" id="th" min="0" max="180" value="50"></label><label>length of y <input type="range" id="ly" min="0.3" max="2" step="0.1" value="1.2"></label></div>
+ <canvas id="vecPlot" width="560" height="260"></canvas>
+ <p id="vecOut"></p>
+</div>
+
+<h3>Why it normalises the correlation coefficient</h3>
+<p>Centre the data: u<sub>i</sub> = x<sub>i</sub> − x̄ and v<sub>i</sub> = y<sub>i</sub> − ȳ. Then</p>
+<div class="eq">r = Σu<sub>i</sub>v<sub>i</sub> / (√Σu<sub>i</sub>² · √Σv<sub>i</sub>²) = (u·v) / (‖u‖‖v‖) = cos θ</div>
+<p>so Cauchy–Schwarz gives |r| ≤ 1, with |r| = 1 exactly when v = tu, that is when all points lie on a line. The same proof works for random variables with the inner product ⟨X, Y⟩ = E[XY]: |E[XY]| ≤ √(E[X²]E[Y²]); applied to X − E X and Y − E Y it gives |cov(X, Y)| ≤ σ<sub>X</sub>σ<sub>Y</sub>, which is what makes the population correlation lie in [−1, 1] too.</p>
+
+<h3>Optional – Hölder's inequality</h3>
+<p><b>Statement.</b> For p, q &gt; 1 with 1/p + 1/q = 1: Σ|x<sub>i</sub>y<sub>i</sub>| ≤ (Σ|x<sub>i</sub>|<sup>p</sup>)<sup>1/p</sup> (Σ|y<sub>i</sub>|<sup>q</sup>)<sup>1/q</sup> = ‖x‖<sub>p</sub>‖y‖<sub>q</sub>. For p = q = 2 this is Cauchy–Schwarz.</p>
+<div class="proof">
+<p><b>Proof.</b> <em>Step 1 (Young's inequality).</em> For a, b ≥ 0: ab ≤ a<sup>p</sup>/p + b<sup>q</sup>/q. Indeed, by concavity of the logarithm, log(a<sup>p</sup>/p + b<sup>q</sup>/q) ≥ (1/p) log a<sup>p</sup> + (1/q) log b<sup>q</sup> = log(ab) (weights 1/p and 1/q add up to 1).</p>
+<p><em>Step 2.</em> If x or y is zero there is nothing to prove. Otherwise put a<sub>i</sub> = |x<sub>i</sub>|/‖x‖<sub>p</sub> and b<sub>i</sub> = |y<sub>i</sub>|/‖y‖<sub>q</sub>. By Young, a<sub>i</sub>b<sub>i</sub> ≤ a<sub>i</sub><sup>p</sup>/p + b<sub>i</sub><sup>q</sup>/q, and summing over i, since Σa<sub>i</sub><sup>p</sup> = 1 and Σb<sub>i</sub><sup>q</sup> = 1:</p>
+<div class="eq">Σ a<sub>i</sub>b<sub>i</sub> ≤ 1/p + 1/q = 1 &nbsp; ⇒ &nbsp; Σ|x<sub>i</sub>y<sub>i</sub>| ≤ ‖x‖<sub>p</sub>‖y‖<sub>q</sub> ∎</div>
+<p>Equality holds when |y<sub>i</sub>|<sup>q</sup> is proportional to |x<sub>i</sub>|<sup>p</sup> (equality in Young). The same works for integrals and expectations: E|XY| ≤ (E|X|<sup>p</sup>)<sup>1/p</sup>(E|Y|<sup>q</sup>)<sup>1/q</sup>.</p>
+</div>
+<div class="card">
+ <div class="row ctl">
+  <label>dimension n <input type="number" id="dim" placeholder="n" value="5" style="width:70px"></label>
+  <label>p <input type="range" id="hp" min="1.1" max="8" step="0.1" value="2"> <span id="hpv" class="mono">2.0</span></label>
+  <button class="btn" id="newv">New random vectors</button><button class="btn pri" id="stress">Stress test (20000 pairs)</button>
+ </div>
+ <p id="holderOut"></p><p id="stressOut"></p>
+ <p class="mute">The stress test cannot prove anything, but it is a quick sanity check: no violation is ever found, and the ratios get close to 1 only for vectors that are nearly proportional (C–S) or nearly satisfy |y|<sup>q</sup> ∝ |x|<sup>p</sup> (Hölder). The equality cases are built on purpose and give ratio 1.</p>
+</div>
+</section>
+</main>
+<script src="stoch.js?v=1"></script>
+</body>
+</html>
