@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GBM and OU processes, Poisson limit, Markov and Chebyshev</title>
+<link rel="stylesheet" href="limits.css?v=1">
+</head>
+<body>
+<main>
+<h1>GBM and Mean-Reverting Processes, the Poisson Limit, Markov and Chebyshev</h1>
+<p class="sub">One page, three parts.</p>
+<div class="links"><a id="l1" href="#p1">Part 1 – GBM and OU</a><a id="l2" href="#p2">Part 2 – Multinomial → Poisson</a><a id="l3" href="#p3">Part 3 – Markov and Chebyshev</a></div>
+
+<!-- ====================== PART 1 ====================== -->
+<section id="p1">
+<h2>Geometric Brownian motion vs Ornstein–Uhlenbeck</h2>
+<p>Both are driven by a Brownian motion W, but the noise enters differently.</p>
+<div class="eq"><b>GBM:</b> dS = μS dt + σS dW &nbsp;&nbsp;⇒&nbsp;&nbsp; S<sub>t</sub> = S<sub>0</sub> exp((μ − σ²/2)t + σW<sub>t</sub>)<br>
+<b>OU:</b> dX = θ(m − X) dt + σ dW &nbsp;&nbsp;⇒&nbsp;&nbsp; X<sub>t</sub> = m + (x<sub>0</sub> − m)e<sup>−θt</sup> + σ∫<sub>0</sub><sup>t</sup> e<sup>−θ(t−s)</sup> dW<sub>s</sub></div>
+<p>For GBM the solution comes from Itô's formula applied to ln S (d ln S = (μ − σ²/2)dt + σdW). For OU multiply by the integrating factor e<sup>θt</sup>: d(e<sup>θt</sup>X) = e<sup>θt</sup>(θm dt + σ dW), then integrate. The moments follow:</p>
+<div class="eq">GBM: E S<sub>t</sub> = S<sub>0</sub>e<sup>μt</sup>, Var S<sub>t</sub> = S<sub>0</sub>² e<sup>2μt</sup>(e<sup>σ²t</sup> − 1), ln S<sub>t</sub> normal (S<sub>t</sub> lognormal)<br>
+OU: E X<sub>t</sub> = m + (x<sub>0</sub> − m)e<sup>−θt</sup>, Var X<sub>t</sub> = σ²(1 − e<sup>−2θt</sup>)/(2θ), X<sub>t</sub> normal</div>
+<p>Simulation on a grid of step Δt: the "exact" scheme uses the exact one-step transitions (S<sub>t+Δt</sub> = S<sub>t</sub> exp((μ − σ²/2)Δt + σ√Δt Z), and X<sub>t+Δt</sub> = m + (X<sub>t</sub> − m)e<sup>−θΔt</sup> + σ√((1 − e<sup>−2θΔt</sup>)/(2θ)) Z with Z ~ N(0,1)), which has no discretisation error. The "Euler–Maruyama" scheme replaces dt and dW by Δt and √Δt Z, and is only approximately right for a finite step.</p>
+<div class="card">
+ <div class="row ctl">
+  <label>T <input type="number" id="T" placeholder="T" value="5" step="1" style="width:65px"></label>
+  <label>steps <input type="number" id="steps" placeholder="steps" value="500" style="width:75px"></label>
+  <label>paths for statistics <input type="number" id="M" placeholder="paths" value="2000" style="width:80px"></label>
+  <label>scheme <select id="scheme"><option value="exact">exact transition</option><option value="euler">Euler–Maruyama</option></select></label>
+ </div>
+ <div class="row ctl"><b>GBM</b>
+  <label>S<sub>0</sub> <input type="number" id="s0" placeholder="S0" value="1" step="0.1" style="width:65px"></label>
+  <label>μ <input type="number" id="mu" placeholder="μ" value="0.05" step="0.05" style="width:65px"></label>
+  <label>σ <input type="number" id="sg" placeholder="σ" value="0.3" step="0.05" style="width:65px"></label>
+ </div>
+ <div class="row ctl"><b>OU</b>
+  <label>x<sub>0</sub> <input type="number" id="x0" placeholder="x0" value="1" step="0.1" style="width:65px"></label>
+  <label>m <input type="number" id="mm" placeholder="m" value="1" step="0.1" style="width:65px"></label>
+  <label>θ <input type="number" id="th" placeholder="θ" value="2" step="0.5" style="width:65px"></label>
+  <label>σ <input type="number" id="so" placeholder="σ" value="0.3" step="0.05" style="width:65px"></label>
+  <button class="btn pri" id="go1">New simulation</button>
+ </div>
+</div>
+<div class="panels">
+ <div><h4>GBM: 15 paths (orange: mean ± 2 sd)</h4><canvas id="cG" width="420" height="280"></canvas></div>
+ <div><h4>OU: 15 paths (orange: mean ± 2 sd)</h4><canvas id="cO" width="420" height="280"></canvas></div>
+</div>
+<h4>Same noise, two processes</h4>
+<p class="mute">Four pairs of paths driven by exactly the same Brownian increments: solid = GBM, dashed = OU, same colour = same noise.</p>
+<canvas id="cB" width="560" height="300"></canvas>
+<div class="panels">
+ <div><h4>GBM at t = T (curve: lognormal density)</h4><canvas id="hG" width="420" height="260"></canvas></div>
+ <div><h4>OU at t = T (curve: normal density)</h4><canvas id="hO" width="420" height="260"></canvas></div>
+</div>
+<div class="wide"><table><thead><tr><th>process</th><th>t</th><th>mean: simulated / theory</th><th>variance: simulated / theory</th></tr></thead><tbody id="tab1"></tbody></table></div>
+<p id="note1"></p>
+<h4>How the trajectories differ</h4>
+<ul>
+<li><b>Noise.</b> In GBM the size of the fluctuations is proportional to the level S (multiplicative noise), so paths stay positive and the spread grows with the level. In OU the noise is additive: the same σ everywhere, and the process can become negative.</li>
+<li><b>Long-run behaviour.</b> GBM has no anchor: the variance grows without bound (exponentially in t) and the law is skewed (lognormal); with μ &lt; σ²/2 almost every path even tends to 0 although E S<sub>t</sub> grows. OU is pulled back towards m at rate θ: the mean converges to m and the variance to the finite value σ²/(2θ), so the process forgets its starting point and settles into the stationary law N(m, σ²/(2θ)). Increase θ and the paths hug m ever more tightly.</li>
+<li><b>Where they are used.</b> GBM models quantities that grow proportionally and cannot go below zero (stock prices, in the Black–Scholes model). OU models quantities that fluctuate around a long-run level (interest rates in Vasicek's model, spreads, volatility, physical velocities).</li>
+<li><b>Same ingredient.</b> Both are built on dW. ln S is a Brownian motion with drift; OU is a Gaussian process with exponentially decaying memory. When the same increments drive both, they move up and down together at first, but the OU path is dragged back while the GBM path keeps what it has gained.</li>
+</ul>
+</section>
+
+<!-- ====================== PART 2 ====================== -->
+<section id="p2" hidden>
+<h2>The Poisson distribution as the limit of the multinomial</h2>
+<p><b>Setting.</b> Throw n balls independently into k + 1 boxes. Box i (i = 1…k) receives a ball with probability p<sub>i</sub> = λ<sub>i</sub>/n, and the last box takes the rest, with probability 1 − Λ/n where Λ = λ<sub>1</sub> + … + λ<sub>k</sub>. The vector (N<sub>1</sub>, …, N<sub>k</sub>) of the counts in the first k boxes is multinomial, and we let n → ∞ with the λ<sub>i</sub> fixed (the expected counts E N<sub>i</sub> = λ<sub>i</sub> stay fixed while each box becomes rarer).</p>
+<p><b>Claim.</b> For all non-negative integers n<sub>1</sub>, …, n<sub>k</sub>,</p>
+<div class="eq">P(N<sub>1</sub> = n<sub>1</sub>, …, N<sub>k</sub> = n<sub>k</sub>) → Π<sub>i</sub> e<sup>−λ<sub>i</sub></sup> λ<sub>i</sub><sup>n<sub>i</sub></sup>/n<sub>i</sub>!</div>
+<p>that is, the counts become independent Poisson(λ<sub>i</sub>) variables.</p>
+<div class="proof">
+<p><b>Proof.</b> Fix n<sub>1</sub>, …, n<sub>k</sub> and let s = n<sub>1</sub> + … + n<sub>k</sub> (take n ≥ s). The multinomial pmf is</p>
+<div class="eq">P = n! / (n<sub>1</sub>! ⋯ n<sub>k</sub>! (n − s)!) · Π<sub>i</sub> (λ<sub>i</sub>/n)<sup>n<sub>i</sub></sup> · (1 − Λ/n)<sup>n−s</sup></div>
+<p>Rearrange the factors:</p>
+<div class="eq">P = Π<sub>i</sub> (λ<sub>i</sub><sup>n<sub>i</sub></sup>/n<sub>i</sub>!) · [ n! / ((n − s)! n<sup>s</sup>) ] · (1 − Λ/n)<sup>n</sup> · (1 − Λ/n)<sup>−s</sup></div>
+<p>As n → ∞ with s fixed: n!/((n − s)!n<sup>s</sup>) = (1)(1 − 1/n)⋯(1 − (s−1)/n) → 1; (1 − Λ/n)<sup>n</sup> → e<sup>−Λ</sup>; (1 − Λ/n)<sup>−s</sup> → 1. Hence</p>
+<div class="eq">P → Π<sub>i</sub> (λ<sub>i</sub><sup>n<sub>i</sub></sup>/n<sub>i</sub>!) · e<sup>−Λ</sup> = Π<sub>i</sub> e<sup>−λ<sub>i</sub></sup> λ<sub>i</sub><sup>n<sub>i</sub></sup>/n<sub>i</sub>!  ∎</div>
+<p>For k = 1 this is the classical statement that Binomial(n, λ/n) → Poisson(λ). Pointwise convergence of the pmf on a countable set gives convergence in total variation (Scheffé's lemma), which is what the table below measures.</p>
+</div>
+<p><b>Remarks.</b> The covariance in the multinomial is Cov(N<sub>i</sub>, N<sub>j</sub>) = −n p<sub>i</sub>p<sub>j</sub> = −λ<sub>i</sub>λ<sub>j</sub>/n → 0: the boxes are dependent for finite n (more balls in one leaves fewer for the others) but the dependence vanishes in the limit. Conversely, independent Poisson variables conditioned on their sum are multinomial, which is how this result connects with the Poisson process of the previous homework: the number of arrivals in tiny time slices behaves like balls thrown into boxes.</p>
+
+<div class="card">
+ <div class="row ctl">
+  <label>λ<sub>1</sub> <input type="number" id="lam1" placeholder="λ1" value="2" step="0.5" style="width:65px"></label>
+  <label>λ<sub>2</sub> <input type="number" id="lam2" placeholder="λ2" value="1" step="0.5" style="width:65px"></label>
+  <label>λ<sub>3</sub> <input type="number" id="lam3" placeholder="λ3" value="0.5" step="0.5" style="width:65px"></label>
+  <label>point (n<sub>1</sub>, n<sub>2</sub>, n<sub>3</sub>) <input type="number" id="pt1" placeholder="n1" value="2" style="width:50px"><input type="number" id="pt2" placeholder="n2" value="1" style="width:50px"><input type="number" id="pt3" placeholder="n3" value="0" style="width:50px"></label>
+ </div>
+ <div class="wide"><table><thead><tr><th>n</th><th>multinomial P(N = <span id="ptTxt"></span>)</th><th>Poisson product</th><th>relative difference</th><th>total variation distance</th><th>Cov(N<sub>1</sub>, N<sub>2</sub>)</th></tr></thead><tbody id="tab2"></tbody></table></div>
+ <p class="mute">Total variation distance = ½ Σ |multinomial − Poisson product| over all (n<sub>1</sub>, n<sub>2</sub>, n<sub>3</sub>), computed exactly on the grid 0…14 per coordinate plus the small leftover mass.</p>
+ <canvas id="tvPlot" width="560" height="280"></canvas>
+ <p class="mute">The distance decays about like 1/n (dashed line has slope −1).</p>
+ <div class="row ctl"><label>n for the bar chart <input type="number" id="nsel" placeholder="n" value="20" style="width:80px"></label><button class="btn pri" id="mc">Throw the balls (2000 runs)</button></div>
+ <h4>Marginal of N<sub>1</sub> for n = <span id="nTxt"></span></h4>
+ <canvas id="mnBars" width="560" height="260"></canvas>
+ <p class="mute">Bars: Binomial(n, λ<sub>1</sub>/n). Dots: Poisson(λ<sub>1</sub>).</p>
+ <p id="mcOut"></p>
+</div>
+</section>
+
+<!-- ====================== PART 3 ====================== -->
+<section id="p3" hidden>
+<h2>Markov's and Chebyshev's inequalities</h2>
+<div class="proof">
+<p><b>Markov.</b> If X ≥ 0 and a &gt; 0, then P(X ≥ a) ≤ E[X]/a.</p>
+<p><em>Proof.</em> Since X ≥ 0, we have the pointwise inequality X ≥ a·1{X ≥ a} (when X ≥ a the right side is a ≤ X, otherwise it is 0 ≤ X). Taking expectations and using monotonicity and linearity, E[X] ≥ a·E[1{X ≥ a}] = a·P(X ≥ a). ∎</p>
+<p><em>Version with densities (continuous X with density f on [0, ∞)).</em></p>
+<div class="eq">E[X] = ∫<sub>0</sub><sup>∞</sup> x f(x) dx ≥ ∫<sub>a</sub><sup>∞</sup> x f(x) dx ≥ a ∫<sub>a</sub><sup>∞</sup> f(x) dx = a·P(X ≥ a)</div>
+<p>The first step drops the (non-negative) part over [0, a), the second uses x ≥ a on [a, ∞). For a discrete variable replace the integrals by sums. For a general random variable apply it to |X|: P(|X| ≥ a) ≤ E|X|/a. More generally, for an increasing non-negative function φ, P(X ≥ a) ≤ E[φ(X)]/φ(a) (same proof with φ(X) ≥ φ(a)·1{X ≥ a}).</p>
+</div>
+<div class="proof">
+<p><b>Chebyshev.</b> If X has mean μ and finite variance σ², then for every k &gt; 0: P(|X − μ| ≥ kσ) ≤ 1/k². Equivalently P(|X − μ| ≥ ε) ≤ σ²/ε².</p>
+<p><em>Proof.</em> The variable (X − μ)² is non-negative and the events {|X − μ| ≥ ε} and {(X − μ)² ≥ ε²} coincide. By Markov with a = ε²:</p>
+<div class="eq">P(|X − μ| ≥ ε) = P((X − μ)² ≥ ε²) ≤ E[(X − μ)²]/ε² = σ²/ε²</div>
+<p>and ε = kσ gives 1/k². ∎ (Continuous version: σ² = ∫(x − μ)² f dx ≥ ∫<sub>|x−μ|≥ε</sub> (x − μ)² f dx ≥ ε² P(|X − μ| ≥ ε).)</p>
+</div>
+<p><b>Both bounds can be attained.</b> Markov: X ∈ {0, a} with P(X = a) = p has E X = ap, so P(X ≥ a) = p = E X / a. Chebyshev: X ∈ {−1, 0, 1} with probabilities 1/(2k²), 1 − 1/k², 1/(2k²) has μ = 0, σ = 1/k and P(|X| ≥ kσ = 1) = 1/k². So neither can be improved without more information about the distribution; with more information (a higher moment) better bounds exist, as the fourth-moment column below shows (Markov applied to (X − μ)⁴). The price of the generality is that the bounds are usually far from the truth, as in the normal case (k = 2: Chebyshev says 25%, the true value is 4.6%). Chebyshev is also the quickest proof of the weak law of large numbers: P(|X̄<sub>n</sub> − μ| ≥ ε) ≤ σ²/(nε²) → 0.</p>
+<div class="card">
+ <div class="row ctl">
+  <label>distribution <select id="dist"><option value="exp">Exponential(1)</option><option value="unif">Uniform(0,1)</option><option value="norm">Normal(0,1)</option><option value="pois">Poisson(3)</option><option value="par">Pareto(3), heavy tail</option><option value="ext">three-point (attains Chebyshev at k = 2)</option></select></label>
+  <button class="btn" id="go3">New sample</button>
+ </div>
+ <p id="dTxt"></p>
+ <h4>Chebyshev: P(|X − μ| ≥ kσ)</h4>
+ <div class="wide"><table><thead><tr><th>k</th><th>true probability (simulated)</th><th>Chebyshev 1/k²</th><th>4th-moment bound</th><th>bound holds?</th></tr></thead><tbody id="tabC"></tbody></table></div>
+ <canvas id="tailPlot" width="560" height="280"></canvas>
+ <h4>Markov applied to |X|: P(|X| ≥ a)</h4>
+ <div class="wide"><table><thead><tr><th>a</th><th>true probability</th><th>E|X| / a</th><th>bound holds?</th></tr></thead><tbody id="tabM"></tbody></table></div>
+ <p class="mute">Equality appears only for the three-point distribution (k = 2 for Chebyshev, a = 4·E|X| for Markov). For the Pareto law the fourth moment is infinite, so only Chebyshev (which needs the variance) applies, and it still holds.</p>
+</div>
+</section>
+</main>
+<script src="limits.js?v=1"></script>
+</body>
+</html>
